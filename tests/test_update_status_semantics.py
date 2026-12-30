@@ -17,7 +17,7 @@ class UpdateStatusSemantics(unittest.TestCase):
 
     def test_offline_repair_is_present_as_independent_escape_hatch(self):
         root = Path(__file__).resolve().parents[1]
-        script = (root/'crrm/static/app.js').read_text()
+        script = (root/'crrm/static/app.js').read_text(encoding='utf-8')
         self.assertIn('Automatic updates', script)
         self.assertIn('/api/update/start', script)
         self.assertNotIn('app-update-file', script)
