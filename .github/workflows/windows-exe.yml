@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_release:
-        description: 'I explicitly approve publication of this tagged Windows release'
+        description: 'I explicitly approve publication of the reviewed main-branch Windows release'
         type: boolean
         required: true
         default: false
@@ -16,7 +16,7 @@ permissions:
   contents: read
 jobs:
   direct-github-release:
-    if: ${{ github.ref_type == 'tag' && inputs.publish_release == true && inputs.acknowledge_unsigned_windows_warning == true }}
+    if: ${{ github.ref == 'refs/heads/main' && inputs.publish_release == true && inputs.acknowledge_unsigned_windows_warning == true }}
     runs-on: windows-latest
     timeout-minutes: 45
     permissions:
@@ -30,12 +30,14 @@ jobs:
         with:
           go-version-file: desktop/go.mod
           cache: false
-      - name: Confirm exact source tag and release notes
+      - name: Confirm approved main branch, source version and release notes
         shell: pwsh
         run: |
+          if ($env:GITHUB_REF -ne 'refs/heads/main') { throw 'Manual direct release must run from main.' }
           $v = (python -c 'from crrm import VERSION; print(VERSION)').Trim()
-          if ($LASTEXITCODE -ne 0 -or ('v' + $v) -ne '${{ github.ref_name }}') { throw 'Tag must match source version' }
-          if (-not (Test-Path "releases/RELEASE_NOTES_v$v.md")) { throw 'Versioned release notes missing' }
+          if ($LASTEXITCODE -ne 0 -or $v -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Invalid source version' }
+          if (-not (Test-Path "releases/RELEASE_NOTES_v$v.md")) { throw 'Matching versioned release notes missing' }
+          Write-Host "Verifying source commit $env:GITHUB_SHA for v$v"
       - name: FFmpeg test prerequisite
         shell: pwsh
         run: |
@@ -98,5 +100,19 @@ jobs:
           $zip = Join-Path $env:RUNNER_TEMP "ConstructionRealityReferenceManager_v${v}_Windows_Desktop.zip"
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) { throw 'Release already exists. Refusing overwrite.' }
+          # Only create the tag after all tests and upgrade verification pass.
+          $refUrl = "repos/$env:GITHUB_REPOSITORY/git/ref/tags/$tag"
+          $oldRef = gh api $refUrl 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            $existing = $oldRef | ConvertFrom-Json
+            if ($existing.object.sha -ne $env:GITHUB_SHA) {
+              throw 'Existing version tag points to a different commit. Refusing release.'
+            }
+          }
+          else {
+            gh api "repos/$env:GITHUB_REPOSITORY/git/refs" --method POST -f "ref=refs/tags/$tag" -f "sha=$env:GITHUB_SHA"
+            if ($LASTEXITCODE -ne 0) { throw 'Failed to create approved version tag' }
+          }
           gh release create $tag $zip --verify-tag --title "Construction Reality Reference Manager $tag (unsigned Win64)" --notes-file "releases/RELEASE_NOTES_v$v.md"
           if ($LASTEXITCODE -ne 0) { throw 'Cannot create official release' }
+          Write-Host "Published approved $tag from exactly $env:GITHUB_SHA with the SHA-256 verified Windows ZIP."
