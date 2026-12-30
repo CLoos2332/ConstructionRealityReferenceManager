@@ -16,6 +16,11 @@ SAFE_ROOTS = {'Construction Reality Reference Manager.exe','CRRM Update Helper.e
               'run.py','START REFERENCE MANAGER.bat','CREATE DESKTOP SHORTCUT.cmd',
               'TEST APPLICATION.bat','RECOVER PREVIOUS VIDEOS.cmd','DIAGNOSE REFERENCE MANAGER.cmd','crrm','assets','desktop','docs','releases','tests',
               '.github','backend','runtime','tools'}
+# Never distribute user media, private signing material, SQLite files, or logs,
+# even if someone accidentally saves them beneath an approved source directory.
+PRIVATE_SUFFIXES = {'.sqlite3','.db','.db-wal','.db-shm','.mp4','.mov','.avi','.mkv','.webm',
+                    '.pem','.pfx','.p12','.key','.log','.part'}
+PRIVATE_NAMES = {'.env','.env.local','secrets.json','credentials.json','token.json'}
 IGNORED = {'__pycache__','.pytest_cache','.git','.venv','node_modules','Research Library',
            'research.sqlite3','.DS_Store','Thumbs.db','release-manifest.json','payload'}
 
@@ -29,6 +34,8 @@ def make_release(root:Path,output:Path,version:str):
         if not file.is_file() or file.is_symlink():continue
         rel=file.relative_to(root)
         if any(part in IGNORED for part in rel.parts) or file.suffix.lower() in {'.pyc','.pyo'}:continue
+        if file.suffix.lower() in PRIVATE_SUFFIXES or file.name.lower() in PRIVATE_NAMES:continue
+        if any(part.casefold() in {'research library','media','thumbs','transcripts','frames','backups','updates'} for part in rel.parts):continue
         if rel.parts[0] not in SAFE_ROOTS:continue
         name=rel.as_posix()
         # Do not include any file beneath the library or an update cache, anywhere.
