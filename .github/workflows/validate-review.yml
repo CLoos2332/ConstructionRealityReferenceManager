@@ -20,6 +20,16 @@ jobs:
         with:
           go-version-file: desktop/go.mod
           cache: false
+      - name: Parse the publisher signing script without using credentials
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'tools/sign_windows_release.ps1').Path, [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Host $_.ToString() }
+            throw 'Windows signing script has invalid PowerShell syntax'
+          }
       - name: Install FFmpeg for real media regression
         shell: pwsh
         run: |
