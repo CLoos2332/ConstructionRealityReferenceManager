@@ -37,7 +37,7 @@ async function click(action){const target={closest:()=>({dataset:{action}})};awa
   unavailable=false;
   await click('retry-update');
   html=el('#modal-root').innerHTML;
-  assert(html.includes('Automatic updates'),html);
+  assert(html.includes('Check for Updates'),html);
   assert(!html.includes('Select a release ZIP'),html);
   assert(!html.includes('type="file"'),html);
   assert.strictEqual(started,1);

@@ -239,13 +239,29 @@ class Store:
         return data
 
     def backup(self):
+        """Verify the SQLite backup before an application update can proceed.
+
+        Leave original videos, bookmarks, notes and database in the permanent Research Library.
+        """
         target=self.root/'backups'/('research-'+datetime.now().strftime('%Y%m%d-%H%M%S-%f')+'.sqlite3')
-        with self.connect() as src:
-            dst=sqlite3.connect(str(target))
-            try: src.backup(dst)
-            finally: dst.close()
-        # Never prune backups automatically: preserve existing research history.
-        return target
+        partial=target.with_suffix('.sqlite3.partial')
+        try:
+            with self.connect() as src:
+                dst=sqlite3.connect(str(partial))
+                try:
+                    src.backup(dst)
+                    check=dst.execute('PRAGMA quick_check').fetchone()
+                    if check is None or check[0]!='ok':
+                        raise sqlite3.DatabaseError('SQLite backup integrity verification failed')
+                finally: dst.close()
+            if not partial.is_file() or partial.stat().st_size==0:
+                raise OSError('SQLite backup was not created')
+            partial.replace(target)
+            return target
+        except Exception:
+            partial.unlink(missing_ok=True)
+            raise
+        # Verified backups are never automatically pruned.
 
     def safe_path(self, relpath):
         if not relpath: return None

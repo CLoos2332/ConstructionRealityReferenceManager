@@ -92,6 +92,26 @@ class StorageTests(unittest.TestCase):
         self.assertTrue(csv_safe('=HYPERLINK("evil")').startswith("'="))
         self.assertEqual(csv_safe('ordinary'),'ordinary')
 
+    def test_backup_preserves_bookmarks_notes_and_original_media(self):
+        record=self.store.insert('reference',{
+            'title':'Recorded pool excavation','category':'local','media_type':'video',
+            'notes':'Verify movement and soil grading'})
+        self.store.insert('bookmark',{
+            'reference_id':record['id'],'time_ms':2200,'label':'Excavator bucket',
+            'note':'Arm movement is important'})
+        media=self.store.root/'media'/'original-footage.mp4'
+        original=b'original bytes of existing footage'
+        media.write_bytes(original)
+        backup=self.store.backup()
+        self.assertTrue(backup.is_file())
+        self.assertFalse(list((self.store.root/'backups').glob('*.partial')))
+        with closing(sqlite3.connect(str(backup))) as con:
+            self.assertEqual(con.execute('PRAGMA quick_check').fetchone()[0],'ok')
+            self.assertEqual(con.execute('SELECT note FROM bookmark').fetchone()[0],'Arm movement is important')
+            self.assertEqual(con.execute('SELECT notes FROM reference WHERE id=?',(record['id'],)).fetchone()[0],'Verify movement and soil grading')
+        self.assertEqual(media.read_bytes(),original)
+        self.assertEqual(self.store.one('reference',record['id'])['title'],'Recorded pool excavation')
+
     def test_stage_research_edit_preserves_dependency_graph(self):
         s=self.store.one('stage','equipment')
         updated=self.store.update('stage','equipment',{'description':'New research note','crew':'Two techs','dependencies':['bad']},key='key')
