@@ -85,12 +85,14 @@ func runLaunchUpdateCheck(ctx context.Context, backendURL, uiToken string, clien
 		if err := json.Unmarshal(payload, &state); err != nil {
 			return fmt.Errorf("invalid local update status: %w", err)
 		}
-		if state.UpdateAvailable || strings.EqualFold(state.Automatic.State, "ready") {
+		// An ambiguous "ready" string is not enough: only the backend's
+		// validated pending-update flag may request closing the desktop.
+		if state.UpdateAvailable {
 			_, err := request(http.MethodPost, "/api/update/install")
 			return err
 		}
 		switch state.Automatic.State {
-		case "current", "unavailable", "error":
+		case "current", "unavailable", "error", "ready":
 			return nil
 		case "idle", "checking", "downloading", "verifying":
 		default:

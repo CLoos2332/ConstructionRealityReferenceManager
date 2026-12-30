@@ -109,3 +109,28 @@ func TestAutoCheckCancellationIsPrompt(t *testing.T) {
 		t.Fatalf("unexpected cancel result: %v", err)
 	}
 }
+
+func TestAutoCheckNeverClosesForUnverifiedReadyState(t *testing.T) {
+	installs := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/update/start":
+			w.WriteHeader(http.StatusAccepted)
+		case "/api/update/status":
+			json.NewEncoder(w).Encode(map[string]any{
+				"automatic": map[string]string{"state":"ready"},
+				"update_available": false,
+			})
+		case "/api/update/install":
+			installs++
+			t.Error("unverified ready state must not install or close user window")
+		default:
+			w.WriteHeader(404)
+		}
+	}))
+	defer server.Close()
+	if err := runLaunchUpdateCheck(context.Background(), server.URL+"/", "session-token", server.Client(), time.Millisecond); err != nil {
+		t.Fatal(err)
+	}
+	if installs != 0 { t.Fatalf("unexpected installation count %d", installs) }
+}
