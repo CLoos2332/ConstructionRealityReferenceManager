@@ -16,6 +16,14 @@ jobs:
         with:
           go-version-file: desktop/go.mod
           cache: false
+      - name: Install FFmpeg for real media fixture regression
+        shell: pwsh
+        run: |
+          choco install ffmpeg --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw 'FFmpeg installation failed' }
+          $exe = Get-ChildItem -Path "$env:ChocolateyInstall\lib\ffmpeg" -Filter ffmpeg.exe -File -Recurse | Select-Object -First 1
+          if (-not $exe) { throw 'FFmpeg executable not found after installation' }
+          Add-Content -Path $env:GITHUB_PATH -Value $exe.DirectoryName
       - name: Python application and updater regressions
         run: python -m unittest discover -s tests -v
       - name: Native launcher and update helper regressions
