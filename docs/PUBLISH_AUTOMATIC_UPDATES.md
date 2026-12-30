@@ -1,35 +1,30 @@
-> **v0.4.3 signing gate:** For tagged public updates, configure `CRRM_SIGNING_PFX_B64` and `CRRM_SIGNING_PFX_PASSWORD` as GitHub Actions secrets for a publicly trusted Authenticode signing certificate. Without these credentials the workflow intentionally refuses to publish a tag, rather than distribute an unsigned EXE as a trusted update. Releases now publish **only from explicit version tags** (not ordinary pushes to `main`). Store signing material in GitHub Secrets, never in source/ZIP. See `SMARTSCREEN_SIGNING_AND_LAUNCH_UPDATES.md` for details. A signature is not a guaranteed instantaneous SmartScreen reputation bypass.
+# Official automatic updates and signed Windows releases
 
-# Set up true automatic releases — one-time project publishing
+Official public repository: https://github.com/CLoos2332/ConstructionRealityReferenceManager
 
-## Current blocker
+## Source review versus official distribution
 
-The new public repository `CLoos2332/ConstructionRealityReferenceManager` now exists, but it has **no official verified Windows release**. The app's one-click updater expects the official public release endpoint:
+Source-only pull requests run Windows CI. These never publish binaries to GitHub Releases and never touch user Research Libraries. A passed CI check demonstrates test execution and compiling on an ephemeral hosted Windows runner; it does **not** prove real on-device SmartScreen behavior or desktop UI operation.
 
-`https://api.github.com/repos/CLoos2332/ConstructionRealityReferenceManager/releases/latest`
+The pinned updater checks the **published stable GitHub Releases API** at:
+https://api.github.com/repos/CLoos2332/ConstructionRealityReferenceManager/releases/latest
 
-A 404/missing release correctly reports **"automatic updates not available yet"**, not **"up to date"**. The app cannot download a release which has not been published. This is an external publishing requirement, not a Windows or Python issue.
+An empty release feed is correctly reported as *not configured*, not *up to date*. No automatic update is currently downloadable until a trusted signed release is published.
 
-## One-time setup
+## Required first official release
 
-1. **Completed:** Create the public standalone `CLoos2332/ConstructionRealityReferenceManager` repository. Keep it separate from Unreal and the other applications.
-2. Upload/push the **CRRM source tree**, excluding `Research Library` and its downloaded media. `.gitignore` excludes research files. The repository must contain `.github/workflows/windows-exe.yml`, `crrm`, `desktop`, `assets`, `tools`, and required tests.
-3. Push the source to the default `main` branch. The workflow runs tests, builds Windows binaries, assembles a SHA-256-manifested ZIP, verifies it, and automatically publishes a GitHub Release named `v0.4.3` with exact asset name `ConstructionRealityReferenceManager_v0.4.2_Windows_Desktop.zip`.
-4. Check that GitHub lists the release asset and SHA-256 digest, e.g. `sha256:<64 hex characters>`. On a public release, the updater needs no GitHub login and users never pick a file.
-5. For each future version, bump `crrm/__init__.py`, add `releases/RELEASE_NOTES_vX.Y.Z.md`, pass Windows tests, sign the binaries, and **explicitly approve** the release workflow. The installed application then compares the latest published stable version, downloads, checks the digest, backs up data, installs and reopens.
+1. Review and merge source PR #2 after Windows CI passes and safeguards are inspected. The source version currently prepared is v0.4.3.
+2. Choose a trusted Windows Authenticode publisher certificate or Microsoft Store distribution. For the included Win32 release workflow, obtain a certificate that can be used by SignTool and configure the encrypted certificate material as repository/environment secrets `CRRM_SIGNING_PFX_B64` and `CRRM_SIGNING_PFX_PASSWORD`. Never commit keys, PFX, tokens, or user data.
+3. Set a GitHub **signed-release environment** with required reviewers, restrict the release workflow to reviewed tags, and check final permissions.
+4. Once the exact release commit is approved, create its matching `v0.4.3` Git tag. Do not create a tag against unreviewed code. From the GitHub Actions tab, manually run **Publish trusted signed CRRM Windows release** *on the tag* with `publish_release=true`. Ordinary branch pushes and tags alone do not publish anything.
+5. The workflow verifies version/release notes, runs Python/Go/JS/media tests, launches a disposable Windows Python backend, builds all 3 native launchers, signs and validates all Authenticode signatures, packages the SHA-256-manifested ZIP, tests a real native update using that ZIP with sample data, and publishes **only after these checks succeed**.
+6. Verify the public release asset name `ConstructionRealityReferenceManager_v0.4.3_Windows_Desktop.zip` and its GitHub SHA-256 digest. The updater rejects any asset without a matching official SHA-256 digest and manifest.
+7. On a Windows PC, test from a non-production installation: desktop icon, startup release check, download, verification, installing after exit, restart, rollback after induced failure, offline launch, and byte-for-byte preservation of old database/media files. Do **not** overwrite the user's existing working installation or permanent library during tests.
 
-An older installation may still require the offline updater once, because the old version had no online-checking code. After the dedicated release channel is published, the Update button no longer asks for a ZIP.
+## Important safety constraints
 
-## Security / architecture
-
-- Pinned public GitHub **owner and repo**. Does not accept arbitrary URLs from the app UI.
-- Requires TLS, restricts redirects to official GitHub asset hosting domains, verifies GitHub's published SHA-256 digest and then every archive file against its internal release manifest.
-- Rejects older/same version, unexpected asset names, missing digest, zip-slip entries, collisions, symlinks, and changes to Research Library. Downloading happens in a separate background thread.
-- No GitHub token/password stored in the app. Never publish personal videos, research.sqlite3, backups, or logs.
-- Never modifies `C:\UnrealProjects\PoolConstructionSimulator` or adds Unreal dependencies.
-- Native updater waits until downloaded files are verified and the app window is closed. It maintains a rollback backup and a durable update result.
-- Running downloads delay auto-install until those jobs finish.
-
-## Release verification checklist
-
-Verify a real release on a Windows PC: latest-version detection, download progress, checksum validation, research database backup, app close and restart, retention of downloaded videos/notes, and correct installed version. Simulated tests don't replace this end-to-end check.
+- Keep the user Research Library at `%LOCALAPPDATA%\ConstructionRealityReferenceManager\Research Library`; never move, delete, or redistribute original videos, notes, transcripts, databases, logs, or credentials.
+- Keep the Unreal game and Development Studio completely separate.
+- Trusted signing identifies a publisher. Windows SmartScreen reputation is independent; a signed app may still display warnings initially. Never disable/bypass SmartScreen or claim Windows trust from a Linux cross-compile.
+- The first install of an older v0.4.2 launcher may require a one-time controlled migration to v0.4.3 because the *old* EXE lacks launch-time auto-update code.
+- Future versions must bump `crrm/__init__.py`, update release notes, and repeat the signed release process. A verified GitHub stable release then enables one-click update checks on app launch.

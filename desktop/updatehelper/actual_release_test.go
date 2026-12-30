@@ -14,6 +14,10 @@ func TestRealReleaseUpgradesWithoutTouchingOldLibrary(t *testing.T) {
 	if archive == "" {
 		t.Skip("Set CRRM_RELEASE_ARCHIVE to validate a complete release")
 	}
+	reader, rel, _, err := readPackage(archive, "0.3.7")
+	if err != nil { t.Fatalf("real release package invalid: %v", err) }
+	expectedVersion := rel.Version
+	reader.Close()
 	dir := t.TempDir()
 	app := filepath.Join(dir, "InstalledCRRM")
 	legacy := filepath.Join(app, "Research Library")
@@ -44,11 +48,11 @@ func TestRealReleaseUpgradesWithoutTouchingOldLibrary(t *testing.T) {
 	if err != nil {
 		t.Fatalf("actual archive could not update old app: %v", err)
 	}
-	if version != "0.4.3" {
-		t.Fatalf("unexpected updated version %s", version)
+	if version != expectedVersion {
+		t.Fatalf("unexpected updated version %s (expected %s)", version, expectedVersion)
 	}
 	data, err := os.ReadFile(filepath.Join(app, "crrm", "__init__.py"))
-	if err != nil || !bytes.Contains(data, []byte("0.4.3")) {
+	if err != nil || !bytes.Contains(data, []byte(expectedVersion)) {
 		t.Fatalf("application not updated: %v", err)
 	}
 	data, err = os.ReadFile(filepath.Join(legacy, "research.sqlite3"))

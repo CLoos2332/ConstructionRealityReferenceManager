@@ -4,9 +4,13 @@ on:
     branches: [main]
 permissions:
   contents: read
+concurrency:
+  group: crrm-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 jobs:
   windows-review:
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -16,35 +20,64 @@ jobs:
         with:
           go-version-file: desktop/go.mod
           cache: false
-      - name: Install FFmpeg for real media fixture regression
+      - name: Install FFmpeg for real media regression
         shell: pwsh
         run: |
           choco install ffmpeg --yes --no-progress
           if ($LASTEXITCODE -ne 0) { throw 'FFmpeg installation failed' }
           $exe = Get-ChildItem -Path "$env:ChocolateyInstall\lib\ffmpeg" -Filter ffmpeg.exe -File -Recurse | Select-Object -First 1
-          if (-not $exe) { throw 'FFmpeg executable not found after installation' }
+          if (-not $exe) { throw 'FFmpeg missing after installation' }
           Add-Content -Path $env:GITHUB_PATH -Value $exe.DirectoryName
-      - name: Python application and updater regressions
+      - name: Python application, Game UI and update regression tests
         run: python -m unittest discover -s tests -v
-      - name: Native launcher and update helper regressions
+      - name: Go launcher and updater regression tests
         shell: pwsh
         run: |
           Push-Location desktop
           go test ./...
+          if ($LASTEXITCODE -ne 0) { throw 'Go tests failed' }
           Pop-Location
       - name: UI smoke tests
+        shell: pwsh
         run: |
           node tests/ui_render_smoke.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'UI template smoke failed' }
           node tests/ui_update_status.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'UI update smoke failed' }
           node tests/ui_video_recovery.cjs
-      - name: Cross compile Windows launchers only (no release)
+          if ($LASTEXITCODE -ne 0) { throw 'UI recovery smoke failed' }
+      - name: Live backend test with disposable research library
+        run: python tests/windows_backend_smoke.py
+      - name: Build real Windows launchers (CI only; unsigned)
         shell: pwsh
         run: |
           Push-Location desktop
-          go build -trimpath -o "$env:RUNNER_TEMP/crrm-launch-check.exe" .
-          go build -trimpath -o "$env:RUNNER_TEMP/crrm-update-check.exe" ./updatehelper
+          go build -trimpath -ldflags '-H windowsgui -s -w' -o '../Construction Reality Reference Manager.exe' .
+          if ($LASTEXITCODE -ne 0) { throw 'Launcher build failed' }
+          go build -trimpath -ldflags '-H windowsgui -s -w' -o '../CRRM Update Helper.exe' ./updatehelper
+          if ($LASTEXITCODE -ne 0) { throw 'Update helper build failed' }
+          go build -tags offline -trimpath -ldflags '-H windowsgui -s -w' -o '../CRRM Offline Repair.exe' ./updatehelper
+          if ($LASTEXITCODE -ne 0) { throw 'Offline helper build failed' }
           Pop-Location
-      - name: Summarize review boundary
+          python desktop/embed_icon_pe.py 'Construction Reality Reference Manager.exe' assets/ConstructionReality.ico
+          if ($LASTEXITCODE -ne 0) { throw 'Icon resource embedding failed' }
+      - name: Package and validate actual ZIP (not published)
         shell: pwsh
         run: |
-          Write-Host 'PR checks only. No release, no Windows signing assertion, no user data access.'
+          $zip = Join-Path $env:RUNNER_TEMP 'CRRM-unsigned-CI-only.zip'
+          python tools/package_release.py --root . --output $zip
+          if ($LASTEXITCODE -ne 0) { throw 'Packaging failed' }
+          python -c "from crrm.updater import validate_zip; import sys; print(validate_zip(sys.argv[1], '0.0.0'))" $zip
+          if ($LASTEXITCODE -ne 0) { throw 'ZIP manifest verification failed' }
+          "CRRM_RELEASE_ARCHIVE=$zip" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Native Windows real-ZIP upgrade with video/database preservation
+        shell: pwsh
+        run: |
+          Push-Location desktop
+          go test ./updatehelper -run '^TestRealReleaseUpgradesWithoutTouchingOldLibrary$' -count=1 -v
+          if ($LASTEXITCODE -ne 0) { throw 'Real archive upgrade test failed' }
+          Pop-Location
+      - name: Safe test-only boundary
+        shell: pwsh
+        run: |
+          Write-Host 'CI completed: no signed release, no GitHub publishing, no live user installation.'
