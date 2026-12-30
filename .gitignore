@@ -1,4 +1,4 @@
-# Personal research data — never commit
+# Permanent personal research library — do not commit
 Research Library/
 **/Research Library/
 research.sqlite3
@@ -21,7 +21,7 @@ research.sqlite3
 **/transcripts/
 **/backups/
 
-# Private authentication / machine state
+# Private credentials, machine state and signing certificates
 .env
 .env.*
 !.env.example
@@ -37,7 +37,7 @@ update-status.json
 user_settings.json
 local_config.json
 
-# Build/generated
+# Build products, Python caches and local environments
 __pycache__/
 *.pyc
 *.pyo
