@@ -1,16 +1,20 @@
-# Construction Reality Reference Manager — UNRELEASED Combined Development Candidate
+# Construction Reality Reference Manager — v0.4.3 Source Integrated
 
-**Not a published Windows release.** This isolated source tree combines v0.4.3 launch-time update checks with the separately reviewed Game UI Research feature changes. It is intended for code review and regression testing only. Production release requires a reconciled version bump, Windows tests, a trusted publisher signature, and owner approval. **Do not upload your personal Research Library or private media.**
+**Code status:** PR #2 merged into main on December 30, 2026. Windows-hosted CI passed 78 Python regressions, Go launcher/updater tests, JavaScript UI checks, a disposable live backend startup, Windows x64 builds, archive validation, and a real-ZIP upgrade preserving sample research files.
 
-## Game UI Research (unreleased)
+**Distribution status:** There is **no official signed GitHub Release yet**. The app on the user's computer has not been upgraded. The signed-only release pipeline is prepared, but trusted publisher credentials and final on-device testing remain external requirements. The successful CI build is not proof of SmartScreen trust or a complete desktop install.
+
+**Not a published Windows release.** This source combines v0.4.3 launch-time update checks and Game UI Research; both are merged into the same repository. Production distribution still requires a trusted publisher signature, owner approval, and native Windows verification. **Do not upload your personal Research Library or private media.**
+
+## Game UI Research (merged source; release pending)
 
 The additive Game UI Research screens and review metadata use the existing permanent Research Library. See `docs/GAME_UI_RESEARCH_DEV_REVIEW.md`; any gameplay UI reference is for study only, not a copyable production asset.
 
-# v0.4.3 — Launch-time checks (isolated unsigned preview)
+# v0.4.3 — Launch-time checks (signed distribution pending)
 
-Opening the Desktop EXE now checks the pinned official CRRM release channel automatically **while the application opens**. If a newer release is available and verifiable, the existing updater stages it and installs it after download jobs finish, then restarts the application. If offline, no release exists, or validation fails, your installed app opens normally without any downgrade or data loss. The current release channel is **not published**, so there is currently nothing for this startup check to download. This package is unsigned and may still trigger Windows SmartScreen. See `docs/SMARTSCREEN_SIGNING_AND_RELEASE.md` for the publisher-signing requirements; do not disable Windows security.
+Opening the Desktop EXE now checks the pinned official CRRM release channel automatically **while the application opens**. If a newer release is available and verifiable, the existing updater stages it and installs it after download jobs finish, then restarts the application. If offline, no release exists, or validation fails, your installed app opens normally without any downgrade or data loss. The current release channel is **not published**, so there is currently nothing for this startup check to download. This package is unsigned and may still trigger Windows SmartScreen. See `docs/SMARTSCREEN_SIGNING_AND_LAUNCH_UPDATES.md` for the publisher-signing requirements; do not disable Windows security.
 
-**Not production-published:** This is a source-only candidate that intentionally does not replace the separate unreleased Game UI Research changes. Preserve `%LOCALAPPDATA%\ConstructionRealityReferenceManager\Research Library`. The working Windows build can only be considered verified after actual Windows launch, release download, signing, update, rollback and Research Library preservation tests.
+**Not production-published:** Both feature sets are integrated in source, but no signed public desktop release is available. Preserve `%LOCALAPPDATA%\ConstructionRealityReferenceManager\Research Library`. The working Windows build can only be considered verified after actual Windows launch, release download, signing, update, rollback and Research Library preservation tests.
 
 ---
 
@@ -18,7 +22,7 @@ Opening the Desktop EXE now checks the pinned official CRRM release channel auto
 
 Click **Update** to start checking the dedicated official GitHub Release channel automatically. When a newer verified release exists, the app downloads it, verifies the GitHub-published SHA-256 digest and every archive file, makes a research database backup, waits for active video downloads to finish, then closes, installs and reopens via its existing native update helper. **No ZIP picker or manual extraction in the app.**
 
-**Publishing dependency:** There is not yet a dedicated public `CLoos2332/ConstructionRealityReferenceManager` GitHub repository or release. Until it exists, the button correctly reports that automatic updates are **unavailable**, not that the software is current. See `docs/PUBLISH_AUTOMATIC_UPDATES.md` to activate the one-time release channel. The first v0.4.1 → v0.4.2 update requires the separate offline installer because v0.4.1 has no automatic-download code.
+**Historical v0.4.2 context:** The dedicated GitHub repository has since been created, but an official signed Windows release has not been published. Until it exists, the button correctly reports that automatic updates are **unavailable**, not that the software is current. See `docs/PUBLISH_AUTOMATIC_UPDATES.md` to activate the one-time release channel. The first v0.4.1 → v0.4.2 update requires the separate offline installer because v0.4.1 has no automatic-download code.
 
 The full stable Research Library, downloadable videos, notes, bookmarks, dark mode, smaller desktop window, and complete independence from Unreal Engine are preserved.
 
