@@ -34,7 +34,7 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(before,len(self.store.all('activity')))
         self.assertEqual(self.store.one('activity',starter['id'])['title'],'Personally refined worker animation')
         self.assertTrue((self.store.root/'exports').is_dir())
-        self.assertTrue(str(self.store.root).startswith(self.temp.name))
+        self.assertEqual(self.store.root, Path(self.temp.name).resolve())
         with self.assertRaises(ValueError):self.store.safe_path('../outside.txt')
 
     def test_image_ingest_original_provenance_and_dedup(self):
