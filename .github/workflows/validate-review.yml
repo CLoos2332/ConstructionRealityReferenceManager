@@ -87,6 +87,13 @@ jobs:
           go test ./updatehelper -run '^TestRealReleaseUpgradesWithoutTouchingOldLibrary$' -count=1 -v
           if ($LASTEXITCODE -ne 0) { throw 'Real archive upgrade test failed' }
           Pop-Location
+      - name: Keep unsigned candidate for optional Windows desktop verification (not a public release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: CRRM-unsigned-review-candidate
+          path: ${{ runner.temp }}/CRRM-unsigned-CI-only.zip
+          retention-days: 7
+          if-no-files-found: error
       - name: Safe test-only boundary
         shell: pwsh
         run: |

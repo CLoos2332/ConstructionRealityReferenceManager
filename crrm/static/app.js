@@ -303,7 +303,7 @@
   function renderTools(){
     return `${titlebar('Exports, backup & maintenance','Keep the research manager separate, preserve your source library and share only deliberate versioned exports with the game.')}
     <div class="tool-tiles"><section class="tool-tile"><div class="tool-icon">⤓</div><h3>Export research knowledge</h3><p>Create a downloadable ZIP containing a versioned JSON game-data manifest, CSV files and a practical development brief. Imported media remains local.</p><button class="button button-primary" data-action="export">Generate export package</button></section>
-    <section class="tool-tile"><div class="tool-icon">↻</div><h3>Application updates</h3><p>Check for new releases, download and verify them, and install automatically. Your videos and research stay protected.</p><button class="button button-green" data-action="update">Update application</button></section>
+    <section class="tool-tile"><div class="tool-icon">↻</div><h3>Check for Updates</h3><p>Check for new releases, download and verify them, and install automatically. Your videos and research stay protected.</p><button class="button button-green" data-action="update">Check for Updates</button></section>
     <section class="tool-tile"><div class="tool-icon">▣</div><h3>Back up the database</h3><p>Make a consistent SQLite backup of references, observations and tasks. Media files stay in Research Library and should also be copied when safeguarding the full library.</p><button class="button" data-action="backup">Create SQLite backup</button></section>
     <section class="tool-tile"><div class="tool-icon">◉</div><h3>Local processing diagnostics</h3><p>FFmpeg and FFprobe are optional. When detected, video imports can extract metadata and a poster image using bounded background jobs.</p><div class="chips"><span class="badge ${state.health.ffmpeg?'mint':'orange'}">FFmpeg: ${state.health.ffmpeg?'Available':'Not installed'}</span><span class="badge ${state.health.ffprobe?'mint':'orange'}">FFprobe: ${state.health.ffprobe?'Available':'Not installed'}</span></div></section>
     <section class="tool-tile"><div class="tool-icon">↺</div><h3>Recover previous videos</h3><p>Find research libraries in older extracted application folders and safely copy video files, bookmarks and observations into the permanent library. Your old files stay untouched.</p><button class="button button-primary" data-action="recover-libraries">Find and recover videos</button></section>
@@ -376,13 +376,13 @@
         a.state==='unavailable'?'The online release source could not be verified. No files were changed.':
         a.state==='current'?'No newer published version was found.':
         'Checking and downloading happen automatically. Your video library stays in its permanent folder.';
-      modal('Automatic updates',`<div class="modal-body"><div class="form-grid">
+      modal('Check for Updates',`<div class="modal-body"><div class="form-grid">
         <div class="field full"><div class="split-row"><strong>Installed version v${esc(info.current_version)}</strong><span class="badge mint">Research protected</span></div></div>
         <div class="field full"><div class="info-box"><strong id="auto-update-message">${label}</strong><p id="auto-update-description">${esc(description)}</p></div></div>
         <div class="field full"><div class="split-row"><small>Official release check</small><strong id="auto-update-percent">${Number(a.progress)||0}%</strong></div>
           <div class="progress-track"><div class="progress-bar" id="auto-update-bar" style="width:${Number(a.progress)||0}%"></div></div></div>
         <div class="field full"><small>Only verified releases from the dedicated Construction Reality Reference Manager channel are accepted. No file selection is necessary.</small></div>
-      </div></div>`, '<button class="button" data-action="close-modal">Close</button>',false,'Find, download, verify, back up, install and restart automatically.');
+      </div></div>`, '<button class="button" data-action="close-modal">Close</button>',false,'Direct GitHub update with a verified backup, checksum validation and rollback.');
       if(!info.desktop_mode){return;}
       if(pending){await requestAutoInstall();return;}
       await post('/api/update/start');
