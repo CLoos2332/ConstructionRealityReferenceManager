@@ -35,87 +35,7 @@ jobs:
         run: |
           if ($env:GITHUB_REF -ne 'refs/heads/main') { throw 'Manual direct release must run from main.' }
           $v = (python -c 'from crrm import VERSION; print(VERSION)').Trim()
-          if ($LASTEXITCODE -ne 0 -or $v -notmatch '^[0-9]+\.[0-9]+\.[0-9]+
-      - name: FFmpeg test prerequisite
-        shell: pwsh
-        run: |
-          choco install ffmpeg --yes --no-progress
-          if ($LASTEXITCODE -ne 0) { throw 'FFmpeg setup failed' }
-          $exe = Get-ChildItem -Path "$env:ChocolateyInstall\lib\ffmpeg" -Filter ffmpeg.exe -File -Recurse | Select-Object -First 1
-          if (-not $exe) { throw 'FFmpeg executable not found' }
-          Add-Content -Path $env:GITHUB_PATH -Value $exe.DirectoryName
-      - name: Run Python, Go and UI checks
-        shell: pwsh
-        run: |
-          python -m unittest discover -s tests -v
-          if ($LASTEXITCODE -ne 0) { throw 'Python regression suite failed' }
-          Push-Location desktop
-          go test ./...
-          if ($LASTEXITCODE -ne 0) { throw 'Go tests failed' }
-          Pop-Location
-          node tests/ui_render_smoke.cjs
-          if ($LASTEXITCODE -ne 0) { throw 'UI smoke failed' }
-          node tests/ui_update_status.cjs
-          if ($LASTEXITCODE -ne 0) { throw 'Update UI smoke failed' }
-          node tests/ui_video_recovery.cjs
-          if ($LASTEXITCODE -ne 0) { throw 'Video UI smoke failed' }
-          python tests/windows_backend_smoke.py
-          if ($LASTEXITCODE -ne 0) { throw 'Live backend smoke failed' }
-      - name: Build native Windows launchers
-        shell: pwsh
-        run: |
-          Push-Location desktop
-          go build -trimpath -ldflags '-H windowsgui -s -w' -o '../Construction Reality Reference Manager.exe' .
-          if ($LASTEXITCODE -ne 0) { throw 'Launcher build failed' }
-          go build -trimpath -ldflags '-H windowsgui -s -w' -o '../CRRM Update Helper.exe' ./updatehelper
-          if ($LASTEXITCODE -ne 0) { throw 'Update helper build failed' }
-          go build -tags offline -trimpath -ldflags '-H windowsgui -s -w' -o '../CRRM Offline Repair.exe' ./updatehelper
-          if ($LASTEXITCODE -ne 0) { throw 'Offline helper build failed' }
-          Pop-Location
-          python desktop/embed_icon_pe.py 'Construction Reality Reference Manager.exe' assets/ConstructionReality.ico
-          if ($LASTEXITCODE -ne 0) { throw 'Icon embedding failed' }
-      - name: Package SHA-256 verified direct GitHub release and test disposable Windows upgrade
-        shell: pwsh
-        run: |
-          $v = (python -c 'from crrm import VERSION; print(VERSION)').Trim()
-          $archive = Join-Path $env:RUNNER_TEMP "ConstructionRealityReferenceManager_v${v}_Windows_Desktop.zip"
-          python tools/package_release.py --root . --output $archive --version $v
-          if ($LASTEXITCODE -ne 0) { throw 'Release packaging failed' }
-          python -c "from crrm.updater import validate_zip; import sys; print(validate_zip(sys.argv[1], '0.0.0'))" $archive
-          if ($LASTEXITCODE -ne 0) { throw 'Release manifest check failed' }
-          $env:CRRM_RELEASE_ARCHIVE = $archive
-          Push-Location desktop
-          go test ./updatehelper -run '^TestRealReleaseUpgradesWithoutTouchingOldLibrary$' -count=1 -v
-          if ($LASTEXITCODE -ne 0) { throw 'Native real ZIP upgrade failed' }
-          Pop-Location
-      - name: Publish only explicitly owner-approved direct GitHub release (never overwrite)
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $v = (python -c 'from crrm import VERSION; print(VERSION)').Trim()
-          $tag = "v$v"
-          $zip = Join-Path $env:RUNNER_TEMP "ConstructionRealityReferenceManager_v${v}_Windows_Desktop.zip"
-          gh release view $tag *> $null
-          if ($LASTEXITCODE -eq 0) { throw 'Release already exists. Refusing overwrite.' }
-          # Create the immutable version tag only after all Windows tests,
-          # archive verification and disposable upgrade tests have succeeded.
-          $refUrl = "repos/$env:GITHUB_REPOSITORY/git/ref/tags/$tag"
-          $oldRef = gh api $refUrl 2>$null
-          if ($LASTEXITCODE -eq 0) {
-            $existing = $oldRef | ConvertFrom-Json
-            if ($existing.object.sha -ne $env:GITHUB_SHA) {
-              throw 'Existing version tag points to a different commit. Refusing release.'
-            }
-          }
-          else {
-            gh api "repos/$env:GITHUB_REPOSITORY/git/refs" --method POST -f "ref=refs/tags/$tag" -f "sha=$env:GITHUB_SHA"
-            if ($LASTEXITCODE -ne 0) { throw 'Failed to create approved version tag' }
-          }
-          gh release create $tag $zip --verify-tag --title "Construction Reality Reference Manager $tag (unsigned Win64)" --notes-file "releases/RELEASE_NOTES_v$v.md"
-          if ($LASTEXITCODE -ne 0) { throw 'Cannot create official release' }
-          Write-Host "Published approved $tag from exactly $env:GITHUB_SHA with the SHA-256 verified Windows ZIP."
-) { throw 'Invalid source version' }
+          if ($LASTEXITCODE -ne 0 -or $v -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Invalid source version' }
           if (-not (Test-Path "releases/RELEASE_NOTES_v$v.md")) { throw 'Matching versioned release notes missing' }
           Write-Host "Verifying source commit $env:GITHUB_SHA for v$v"
       - name: FFmpeg test prerequisite
@@ -180,5 +100,19 @@ jobs:
           $zip = Join-Path $env:RUNNER_TEMP "ConstructionRealityReferenceManager_v${v}_Windows_Desktop.zip"
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) { throw 'Release already exists. Refusing overwrite.' }
+          # Only create the tag after all tests and upgrade verification pass.
+          $refUrl = "repos/$env:GITHUB_REPOSITORY/git/ref/tags/$tag"
+          $oldRef = gh api $refUrl 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            $existing = $oldRef | ConvertFrom-Json
+            if ($existing.object.sha -ne $env:GITHUB_SHA) {
+              throw 'Existing version tag points to a different commit. Refusing release.'
+            }
+          }
+          else {
+            gh api "repos/$env:GITHUB_REPOSITORY/git/refs" --method POST -f "ref=refs/tags/$tag" -f "sha=$env:GITHUB_SHA"
+            if ($LASTEXITCODE -ne 0) { throw 'Failed to create approved version tag' }
+          }
           gh release create $tag $zip --verify-tag --title "Construction Reality Reference Manager $tag (unsigned Win64)" --notes-file "releases/RELEASE_NOTES_v$v.md"
           if ($LASTEXITCODE -ne 0) { throw 'Cannot create official release' }
+          Write-Host "Published approved $tag from exactly $env:GITHUB_SHA with the SHA-256 verified Windows ZIP."
