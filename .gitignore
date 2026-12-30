@@ -1,0 +1,51 @@
+# Personal research data — never commit
+Research Library/
+**/Research Library/
+research.sqlite3
+**/research.sqlite3
+*.sqlite3
+*.db
+*.db-shm
+*.db-wal
+*.mp4
+*.mkv
+*.mov
+*.webm
+*.avi
+*.part
+*.yt-dlp
+*.log
+**/media/
+**/thumbs/
+**/frames/
+**/transcripts/
+**/backups/
+
+# Private authentication / machine state
+.env
+.env.*
+!.env.example
+*.pem
+*.pfx
+*.p12
+*.key
+*.cer
+*.crt
+credentials.*
+secrets.*
+update-status.json
+user_settings.json
+local_config.json
+
+# Build/generated
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.venv/
+node_modules/
+dist/
+build/
+release-windows/
+__release_cache__/
+.DS_Store
