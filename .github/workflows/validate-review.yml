@@ -1,0 +1,42 @@
+name: Validate CRRM source review (no release)
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  windows-review:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: desktop/go.mod
+          cache: false
+      - name: Python application and updater regressions
+        run: python -m unittest discover -s tests -v
+      - name: Native launcher and update helper regressions
+        shell: pwsh
+        run: |
+          Push-Location desktop
+          go test ./...
+          Pop-Location
+      - name: UI smoke tests
+        run: |
+          node tests/ui_render_smoke.cjs
+          node tests/ui_update_status.cjs
+          node tests/ui_video_recovery.cjs
+      - name: Cross compile Windows launchers only (no release)
+        shell: pwsh
+        run: |
+          Push-Location desktop
+          go build -trimpath -o "$env:RUNNER_TEMP/crrm-launch-check.exe" .
+          go build -trimpath -o "$env:RUNNER_TEMP/crrm-update-check.exe" ./updatehelper
+          Pop-Location
+      - name: Summarize review boundary
+        shell: pwsh
+        run: |
+          Write-Host 'PR checks only. No release, no Windows signing assertion, no user data access.'
