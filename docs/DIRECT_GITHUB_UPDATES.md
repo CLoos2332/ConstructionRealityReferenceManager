@@ -15,7 +15,7 @@ The app stays independently installable on Windows. No Microsoft Store or paid p
 
 ## Releases require explicit user authorization
 
-This branch is **not a public application release**. No release or user's live installation may be changed without approval. The GitHub workflow triggers manually on a reviewed version tag only; the operator must explicitly enable both `publish_release` and `acknowledge_unsigned_windows_warning`. The workflow refuses overwriting a published release.
+This branch is **not a public application release**. No release or user's live installation may be changed without approval. The GitHub Actions **CRRM direct GitHub release** workflow runs manually from the reviewed `main` branch only; the operator must explicitly enable both `publish_release` and `acknowledge_unsigned_windows_warning`. After Windows tests and real ZIP upgrade verification pass, it creates the exact version tag on that tested commit and publishes the release. It refuses overwriting any published release or reusing a tag belonging to another commit.
 
 The initial installation of v0.4.3 may require a one-time update from an older launcher. Subsequent official updates can be checked on app startup or from the in-app Check for Updates button once a GitHub release exists.
 
